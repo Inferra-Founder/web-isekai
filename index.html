@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Isekai Zindanı — Öteki Dünyada pixel-art RPG</title>
+<meta name="description" content="Web tabanlı 2D pixel-art isekai RPG: zindanlar, düşmanlar, bosslar, büyüler ve level sistemi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div id="game-wrap">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <!-- ============ HUD ============ -->
+    <div id="hud" class="hidden">
+      <div id="player-panel">
+        <div id="player-head">
+          <span id="player-name">Kahraman</span>
+          <span id="player-level">Lv 1</span>
+        </div>
+        <div class="bar hp-bar"><div id="hp-fill" class="fill"></div><span id="hp-text"></span></div>
+        <div class="bar mp-bar"><div id="mp-fill" class="fill"></div><span id="mp-text"></span></div>
+        <div class="bar xp-bar"><div id="xp-fill" class="fill"></div><span id="xp-text"></span></div>
+        <div id="stats-line">
+          <span title="Saldırı gücü">⚔️ <span id="stat-atk">0</span></span>
+          <span title="Savunma">🛡️ <span id="stat-def">0</span></span>
+          <span title="Altın">💰 <span id="gold-count">0</span></span>
+          <span title="Leş sayısı">☠️ <span id="kill-count">0</span></span>
+        </div>
+      </div>
+
+      <div id="boss-bar" class="hidden">
+        <div id="boss-name">BOSS</div>
+        <div class="bar boss-bar-track"><div id="boss-fill"></div></div>
+      </div>
+
+      <div id="objective">✦ Portalı bul ve sonraki kata geç!</div>
+      <div id="floor-label"></div>
+
+      <canvas id="minimap" width="144" height="144"></canvas>
+
+      <div id="top-right-buttons">
+        <button id="sound-btn" class="icon-btn" title="Ses aç/kapat (M)">🔊</button>
+        <button id="pause-btn" class="icon-btn" title="Duraklat (Esc)">⏸️</button>
+      </div>
+
+      <div id="spellbar"></div>
+      <div id="toasts"></div>
+
+      <div id="banner" class="hidden">
+        <div id="banner-main"></div>
+        <div id="banner-sub"></div>
+      </div>
+    </div>
+
+    <!-- ============ MOBİL KONTROLLER ============ -->
+    <div id="touch-ui" class="hidden">
+      <div id="joystick"><div id="joystick-stick"></div></div>
+      <div id="touch-buttons">
+        <button id="btn-dash" class="touch-btn">💨</button>
+        <button id="btn-attack" class="touch-btn big">⚔️</button>
+      </div>
+    </div>
+
+    <!-- ============ ANA MENÜ ============ -->
+    <div id="menu" class="overlay">
+      <div class="panel menu-panel">
+        <div class="menu-badge">✦ BAŞKA BİR DÜNYAYA ÇAĞRILDIN ✦</div>
+        <h1 class="game-title">ISEKAI<br><span>ZINDANI</span></h1>
+        <p class="story">
+          Bilinmeyen bir güç seni büyücülerin dünyasına çekti. Elinde kılıç, aklında tek bir amaç var:
+          derin zindanın katlarını aşıp <b>Şeytan Kral Vexmor</b>'u yenmek!
+          Düşmanları kes, seviye atla, büyüler öğren... ve efsane ol.
+        </p>
+
+        <div class="name-row">
+          <label for="hero-name">KAHRAMANIN ADI</label>
+          <input id="hero-name" type="text" maxlength="14" placeholder="örn. Arda" autocomplete="off">
+          <button id="random-name-btn" class="mini-btn" title="Rastgele isim">🎲</button>
+        </div>
+
+        <h2 class="section-title">SINIFINI SEÇ</h2>
+        <div id="class-cards">
+          <button class="class-card selected" data-class="knight">
+            <canvas class="class-preview" data-sprite="knight" width="48" height="48"></canvas>
+            <div class="class-name">🛡️ ŞÖVALYE</div>
+            <p>Dayanıklı ön saflar savaşçısı. Yüksek can ve savunma.</p>
+            <div class="mini-stats">
+              <span>Can <b>130</b></span><span>Güç <b>14</b></span><span>Savun. <b>4</b></span>
+            </div>
+          </button>
+          <button class="class-card" data-class="mage">
+            <canvas class="class-preview" data-sprite="mage" width="48" height="48"></canvas>
+            <div class="class-name">✨ BÜYÜCÜ</div>
+            <p>Yıkıcı büyüler, devasa mana. Cam gövde ama ölümcül ateş gücü.</p>
+            <div class="mini-stats">
+              <span>Can <b>85</b></span><span>Mana <b>120</b></span><span>Büyü <b>×1.5</b></span>
+            </div>
+          </button>
+          <button class="class-card" data-class="rogue">
+            <canvas class="class-preview" data-sprite="rogue" width="48" height="48"></canvas>
+            <div class="class-name">🗡️ SUİKASTÇI</div>
+            <p>Yıldırım hızlı, kritik vuruş canavarı. Gölgeler arasında dans eder.</p>
+            <div class="mini-stats">
+              <span>Can <b>100</b></span><span>Güç <b>12</b></span><span>Hız <b>★★★</b></span>
+            </div>
+          </button>
+        </div>
+
+        <button id="start-btn" class="big-btn">▶ MACERAYA BAŞLA</button>
+        <div id="best-record" class="best-record hidden"></div>
+
+        <div class="controls-grid">
+          <div><kbd>W A S D</kbd> Hareket</div>
+          <div><kbd>🖱️ Tık / J</kbd> Kılıç Sallama</div>
+          <div><kbd>Shift / Boşluk</kbd> Kayma (Dash)</div>
+          <div><kbd>1-6 · Q E R F G T</kbd> Büyüler</div>
+          <div><kbd>Esc</kbd> Duraklat</div>
+          <div><kbd>M</kbd> Ses</div>
+        </div>
+        <p class="menu-tip">💡 İpucu: Seviye atladıkça yeni büyüler açılır. 3. ve 5. katta seni bir BOSS bekliyor!</p>
+      </div>
+    </div>
+
+    <!-- ============ DURAKLAT ============ -->
+    <div id="pause-menu" class="overlay hidden">
+      <div class="panel small-panel">
+        <h2 class="panel-title">⏸ DURAKLATILDI</h2>
+        <button id="resume-btn" class="big-btn">▶ DEVAM ET</button>
+        <button id="restart-btn" class="big-btn secondary">↻ BAŞTAN BAŞLA</button>
+        <button id="to-menu-btn" class="big-btn secondary">🏠 ANA MENÜ</button>
+      </div>
+    </div>
+
+    <!-- ============ ÖLÜM ============ -->
+    <div id="death-screen" class="overlay hidden">
+      <div class="panel small-panel">
+        <div class="death-emoji">💀</div>
+        <h2 class="panel-title death-title">KADERİN BUYDU...</h2>
+        <p id="death-text">Zindan bir kahramanı daha yuttu.</p>
+        <div class="run-stats">
+          <div><span>Ulaşılan Seviye</span><b id="death-level">1</b></div>
+          <div><span>Kat</span><b id="death-floor">1</b></div>
+          <div><span>Leş</span><b id="death-kills">0</b></div>
+          <div><span>Altın</span><b id="death-gold">0</b></div>
+        </div>
+        <button id="retry-btn" class="big-btn">↻ TEKRAR DENE</button>
+        <button id="death-menu-btn" class="big-btn secondary">🏠 ANA MENÜ</button>
+      </div>
+    </div>
+
+    <!-- ============ ZAFER ============ -->
+    <div id="victory-screen" class="overlay hidden">
+      <div class="panel small-panel">
+        <div class="death-emoji">🏆</div>
+        <h2 class="panel-title victory-title">ŞEYTAN KRAL DÜŞTÜ!</h2>
+        <p id="victory-text">Efsane artık senin adını fısıldıyor, kahraman.</p>
+        <div class="run-stats">
+          <div><span>Seviye</span><b id="victory-level">1</b></div>
+          <div><span>Leş</span><b id="victory-kills">0</b></div>
+          <div><span>Altın</span><b id="victory-gold">0</b></div>
+          <div><span>Oyun Süresi</span><b id="victory-time">0:00</b></div>
+        </div>
+        <button id="endless-btn" class="big-btn">♾️ SONSUZ MODA DEVAM ET</button>
+        <button id="victory-menu-btn" class="big-btn secondary">🏠 ANA MENÜ</button>
+      </div>
+    </div>
+
+    <div id="fade"></div>
+  </div>
+
+  <p id="below-hint">
+    <kbd>WASD</kbd> hareket · 🖱️ nişan al + tık saldırı · <kbd>1-6</kbd> büyü · <kbd>Shift</kbd> dash · <kbd>Esc</kbd> duraklat
+  </p>
+</div>
+
+<script src="js/sprites.js"></script>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
